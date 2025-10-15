@@ -1,0 +1,456 @@
+# Tomcat
+server:
+  tomcat:
+    uri-encoding: UTF-8
+    threads:
+      max: 1000
+      min-spare: 30
+  port: 8099
+  servlet:
+    context-path: /pal
+    session:
+      cookie:
+        http-only: true
+logging:
+  level:
+    # 为所有 Feign 客户端启用详细日志
+    fun.myia.pal.server.service.tts.VolcClient: DEBUG  # 火山引擎 TTS 客户端日志
+  pattern:
+    # 日志格式包含Spring Boot内置的TraceId和SpanId
+    console: '%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{traceId:-},%X{spanId:-}] %logger{50} - %msg%n'
+    file: '%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{traceId:-},%X{spanId:-}] %logger{50} - %msg%n'
+  file:
+    name: logs/pal-server.log
+    max-size: 100MB
+    max-history: 30
+
+# Micrometer Tracing 配置
+management:
+  tracing:
+    enabled: true
+    sampling:
+      probability: 1.0  # 100% 采样率
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,httptrace
+
+# Feign 客户端配置
+feign:
+  client:
+    config:
+      default:  # 默认配置
+        loggerLevel: FULL     # 日志级别，可选：NONE, BASIC, HEADERS, FULL
+        connectTimeout: 5000  # 连接超时（毫秒）
+        readTimeout: 10000   # 读取超时（毫秒）
+      volcengine-tts:  # 火山引擎 TTS 客户端特殊配置
+        loggerLevel: FULL
+        connectTimeout: 8000
+        readTimeout: 30000
+spring:
+  application.name: PalServer
+  # 环境 dev|test|prod
+  profiles:
+    active: local
+  main:
+    allow-bean-definition-overriding: true
+
+  # 默认数据源配置（非local环境）
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/pal_server?useUnicode=true&characterEncoding=utf-8&useSSL=false
+    username: pal
+    password: pal_pass
+  dify:
+    datasource:
+      driver-class-name: org.postgresql.Driver
+      url: jdbc:postgresql://127.0.0.1:5433/dify?useUnicode=true&characterEncoding=utf-8&useSSL=false
+      username: postgres
+      password: difyai123456
+  jpa:
+    hibernate:
+      database-platform: org.hibernate.dialect.MySQL8Dialect
+      ddl-auto: update
+    properties:
+      hibernate:
+        physical_naming_strategy: fun.myia.pal.server.config.CustomCamelCasePhysicalNamingStrategy
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        temp:
+          use_jdbc_metadata_defaults: false
+  main.allow-bean-definition-overriding: true
+  # 默认Redis配置（非local环境）
+  data.redis:
+    database: 0
+    host: 127.0.0.1
+    port: 6379
+  redis:
+    # redisson配置
+    redisson:
+      # 如果该值为false，系统将不会创建RedissionClient的bean。
+      enabled: true
+      # mode的可用值为，single/cluster/sentinel/master-slave
+      mode: single
+      # 默认使用远程Redis，避免连接本地Docker
+      address: redis://127.0.0.1:6379
+      # redis 密码，空可以不填。
+      password:
+      database: 0
+wx:
+  mp:
+    useRedis: false
+    redisConfig:
+      host: 127.0.0.1
+      port: 6379
+      database: 2
+      timeout: 2000
+    configs:
+      - appId: wxd1634667029f343a
+        secret: 01a0cab011cd7a937a2e1e24eb250fb1
+        token: omcUjifXTydnWzxUSwwtOClqa8luskvQ
+        aesKey:
+      - appId: 2222 # 第二个公众号的appid，以下同上
+        secret: 1111
+        token: 111
+        aesKey: 111
+  miniapp:
+    configs:
+      - appid: wx1995d76f24e8571a
+        secret: 728ed109de919638022849df2f78d7e9
+        token: #微信小程序消息服务器配置的token
+        aesKey: #微信小程序消息服务器配置的EncodingAESKey
+        msgDataFormat: JSON
+
+app:
+  upload:
+    dir: ./uploads
+
+myia:
+  app:
+    default-app-ids:
+      - "9a1615b2-cb38-4792-8356-392902b65b5a"
+#      - "c1bdad0d-abb0-4104-8570-0ebc32a310f4"
+      - "7f1ee3f7-040d-43bf-aaa8-0c4a17ce4df7"
+
+
+custom:
+  tts:
+    volcengine:
+      appid: 3397436744
+      voice_type: zh_female_qiaopinvsheng_mars_bigtts
+      token: Bearer;OIGi01bbR3l5NsRl5HxWCXte2ICZfene
+  llm:
+    dify:
+      baseUrl: http://dify.myia.fun/v1
+      apiKey: app-ft4gsByUWIURLLzWOC47PHA9
+      rankApiKey: app-YHH51tY2LA8eGbDtGZN5Xqet
+      archiveApiKey: app-9wNGzHGquwYmovtLwhkCxC3w
+      mem0ApiKey: app-3LMxUevs0sQaZheNJ3dInkOi
+aliyun:
+  oss:
+    endpoint: oss-cn-hangzhou.aliyuncs.com
+    bucket: myia-web
+    accessKeyId: ${ALIYUN_ACCESS_KEY_ID}
+    accessKeySecret: ${ALIYUN_ACCESS_KEY_SECRET}
+    domain: myia.fun
+xiaozhi-manager:
+  api:
+    base-url: http://server.myia.fun/xiaozhi
+    agentId: 349a5021389e4adbb74fca7b268fcee7
+
+---
+# Local环境配置 - 使用Docker容器
+spring:
+  config:
+    activate:
+      on-profile: local
+  # 主数据源配置 - MySQL
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/pal_server?useUnicode=true&characterEncoding=utf-8&useSSL=false
+    username: root
+    password: 123456
+  # 第二数据源配置 - PostgreSQL for Dify
+  dify:
+    datasource:
+      driver-class-name: org.postgresql.Driver
+      url: jdbc:postgresql://127.0.0.1:5433/dify?useUnicode=true&characterEncoding=utf-8&useSSL=false
+      username: postgres
+      password: difyai123456
+  # JPA配置 - 主数据源使用MySQL方言
+  jpa:
+    generate-ddl: true
+    show-sql: true
+    properties.hibernate.format_sql: true
+    hibernate:
+      database-platform: org.hibernate.dialect.MySQL8Dialect
+      ddl-auto: update
+    properties:
+      hibernate:
+        physical_naming_strategy: fun.myia.pal.server.config.CustomCamelCasePhysicalNamingStrategy
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        temp:
+          use_jdbc_metadata_defaults: false
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    paths-to-match: /api/*
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: jdbc:mysql://rm-0jl64v0752831qvs7.mysql.rds.aliyuncs.com:3306/pal-server?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: admin_pass
+  redis:
+    redisson:
+      address: redis://127.0.0.1:6379
+      password:
+      database: 0
+  dify:
+    datasource:
+      url: jdbc:postgresql://172.18.168.239:15432/dify?useUnicode=true&characterEncoding=utf-8&useSSL=false
+      username: postgres
+      password: difyai123456
+---
+spring:
+  config:
+    activate:
+      on-profile: LYG
+#  jpa:
+#    show-sql: true
+#    properties:
+#      hibernate:
+#        format_sql: true
+  redis:
+    redisson:
+      address: redis://127.0.0.1:6379
+      password:
+      database: 0
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/pal-server?useUnicode=true&characterEncoding=utf-8&useSSL=false
+    username: pal
+    password: pal_pass
+  dify:
+    datasource:
+      driver-class-name: org.postgresql.Driver
+      url: jdbc:postgresql://127.0.0.1:5433/dify?useUnicode=true&characterEncoding=utf-8&useSSL=false
+      username: postgres
+      password: difyai123456
+
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: jdbc:mysql://rm-0jl64v0752831qvs7.mysql.rds.aliyuncs.com:3306/pal-server?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: admin_pass
+  dify:
+    datasource:
+      url: jdbc:postgresql://172.17.0.2:5432/dify?useUnicode=true&characterEncoding=utf-8&useSSL=false
+      username: postgres
+      password: difyai123456
+
+logging.level.fun.myia: info
+
+
+
+
+# 隐私协议配置
+privacy:
+  version: "2025.7.21"
+  effective-date: "2025-07-21"
+  last-update: "2025-07-21"
+  content: |
+    生效日期：2025年7月21日
+    最后更新：2025年7月21日
+
+    感谢您使用MYIA麦芽智能陪伴成长玩具小程序"言麦（北京）科技有限公司"。我们致力于在为您提供优质产品和服务的同时，全方位守护您的个人信息和隐私安全，向您清晰地说明我们如何收集、使用、存储、共享和保护您的个人信息，以及您享有的权利。请仔细阅读。
+
+    目录
+    1. 我们如何收集和使用您的个人信息
+    2. 数据使用过程中涉及的合作方，转移共享个人信息
+    3. 我们如何存储个人信息
+    4. 我们如何保护个人信息的安全
+    5. 如何行使您的个人信息权利
+    6. 未成年人条款
+    7. 隐私政策更新规则
+    8. 联系我们
+
+    1. 我们如何收集和使用个人信息
+
+    1.1 注册与登录
+    当您注册、登录MYIA麦芽智能陪伴成长玩具小程序及相关服务时，您可以通过微信号创建账号并完成注册。如果您不提供微信号用于注册、登录，我们可能无法为您提供AI对话等功能。
+
+    1.2 必要信息
+    为保障小程序正常功能，我们可能收集：
+    - 微信账号基础信息（如昵称、头像，经微信授权后获取）
+    - 设备信息（如型号、操作系统版本、网络类型）
+
+    1.3 可选信息
+    部分功能可能需要您主动提供信息（如地理位置、联系方式），拒绝提供可能影响相关功能使用。
+
+    1.4 第三方服务
+    我们可能接入微信开放接口或第三方服务（如支付、广告），其信息处理受其隐私政策约束。
+
+    1.5 智能对话
+    我们基于生成式人工智能大模型技术向您提供对话服务。您通过使用设备向我们发送语音内容，我们接收上述信息向您提供文字、语音形式的智能对话。我们会根据您输入的信息向您请求授权麦克风权限。如您拒绝授权，将无法与MYIA麦芽智能陪伴成长玩具小程序进行对话。
+
+    1.6 特殊场景
+    - 成长咨询：生成咨询报告（非医疗建议）
+    - 位置搜索：仅在您主动搜索时收集GPS/WLAN等地理位置信息
+    - 他人信息：若对话涉及他人个人信息，需确保已获授权
+
+    1.7 智能体创建与使用
+    您可以通过MYIA麦芽智能陪伴成长玩具小程序快速创建属于自己的智能体。为提供创建、发布和运营智能体的技术支持，我们需要收集您智能体的基本设定信息（包括智能体名称、设定描述、形象、声音信息）。我们支持您克隆自己的声音，为智能体配置您自己的声音。克隆声音需要您本人按照页面提示朗读并录制音频，我们基于第三方的音色克隆技术为您生成并保存声音。
+
+    1.8 用户反馈和服务
+    为便于与您联系、尽快帮助您解决问题或记录相关问题的处理方案及结果，我们可能会保存您与我们的通信/通话记录及相关内容（包括账号信息、反馈信息、您为了证明相关事实提供的其他信息，或您留下的联系方式）。
+
+    1.9 个性化优化
+    为了优化您的使用体验，提供更契合您要求的服务，我们会为您提供个性化的服务。在您同意本过程的时候，我们会在您授权的同意范围内收集、使用您使用产品的输入信息，以及相关您提供的个人信息，为您提供具有长期记忆的AI个性化服务。
+
+    1.10 运营与安全运行
+    我们致力于为您提供安全、可靠的产品，为了维护服务的正常运行，保护您的合法利益，我们会收集维护产品或服务安全稳定的必要信息。为了防止恶意程序，保障运营的质量和效率，我们会收集正在进行的进程信息、总体使用情况和性能数据。
+
+    1.11 征得授权同意的例外
+    请您理解，在下列情形中，根据法律法规及相关国家标准，我们收集和使用您的个人信息不必事先征得您的授权同意：
+    （a）与我们履行法律法规规定的义务相关的；
+    （b）与国家安全、国防安全直接相关的；
+    （c）与公共安全、公共卫生、重大公共利益直接相关的；
+    （d）与刑事侦查、起诉、审判和判决执行等直接相关的；
+    （e）出于维护您或他人的生命、财产等重大合法权益但又很难得到本人授权同意的；
+    （f）您自行向社会公众公开的个人信息；
+    （g）根据个人信息主体要求签订和履行合同所必需的；
+    （h）从合法公开披露的信息中收集的您的个人信息的，如合法的新闻报道、政府信息公开等渠道；
+    （i）用于维护软件及相关服务的安全稳定运行所必需的，例如发现、处置软件及相关服务的故障；
+    （j）为开展合法的新闻报道所必需的；
+    （k）为学术研究机构，基于公共利益开展统计或学术研究所必要，且对外提供学术研究或描述的结果时，对结果中所包含的个人信息进行去标识化处理的；
+    （l）法律法规规定的其他情形。
+
+    2. 数据使用过程中的合作方
+
+    2.1 原则
+    我们与合作方合作过程中涉及数据使用活动的，必须具有合法目的、符合法定的合法性基础。数据使用必须具有正当目的，要求在最小隐私限度中完成目的操作即可。我们将审慎评估合作方使用数据的目的，对这些合作方的安全保障能力进行综合评估，并要求其遵循合作法律协议。
+
+    2.2 委托处理
+    对于委托处理个人信息的场景，我们会与受托合作方根据法律规定签署相关处理协议，并对其个人信息使用活动进行监督和保护。
+
+    2.3 共同处理
+    对于共同处理个人信息的场景，我们会与合作方根据法律规定签署相关协议并约定各自的权利和义务，确保在使用相关个人信息的过程中遵守法律的相关规定、保护数据安全。
+
+    2.4 合作方的范围
+    若具体功能和场景中涉及由我们的关联方、第三方提供服务，则合作方范围包括我们的关联方与第三方。
+
+    2.5 实现功能或服务的数据使用
+    当您在使用MYIA麦芽智能陪伴成长玩具小程序（我们的合作方提供的功能）时，如在对话中提供音视频内容，我们的合作方可能会使用为实现业务目的所必需的信息，用以向您返回更具有相关性的内容或查询结果。
+
+    2.6 实现安全与分析统计而提供信息
+    为分析我们产品的使用和表现情况，我们的合作方可能需要使用该产品使用情况（崩溃、闪退）、设备标识信息、应用总体安装使用情况等信息。
+
+    2.7 转移
+    随着我们业务的持续发展，我们将有可能进行合并、收购、资产转让，您的个人信息有可能因此而被转移。在发生前述变更时，我们将按照法律法规及不低于本隐私政策所载明的安全标准要求继受方继续履行个人信息处理者的义务；若继受方变更原先的处理目的、处理方式的，我们将要求继受方重新征得您的授权同意。
+
+    2.8 公开
+    我们不会公开您的个人信息，除非遵循国家法律法规规定或者获得您的同意。我们公开您的个人信息会采用符合行业内标准的安全保护措施。对违规账号、欺诈行为进行处罚公告时，我们会披露相关账号的信息。依法豁免征得同意提供、公开的个人信息。
+
+    3. 我们如何存储个人信息
+
+    3.1 存储地点
+    依据相关法律法规的要求，我们将在中国境内运营过程中收集和产生的您的个人信息存储于中国境内。当前阶段，我们不会将此类信息跨境传输；如需进行跨境数据传输，我们将严格遵循中国法律及监管规定，并依照相关国家标准或取得您的明确授权。
+
+    3.2 存储期限说明
+    我们严格遵循最小必要原则管理个人信息存储期限，仅在为实现MYIA麦芽智能陪伴成长玩具小程序服务功能所必需的期限内保留您的个人信息，避免超期留存。
+
+    3.3 必要留存场景
+    - 微信账号认证：当您使用微信账号注册登录时，我们将持续持有该信息，以确保账户正常使用、及时响应您的服务查询及客诉需求，并维护账户与系统安全
+    - 用户互动数据：您产生的内容输入、反馈信息、内容评价（点赞/点踩）等数据，在账户存续期间将保留使用，以保障业务功能持续稳定运行
+
+    3.4 信息删除机制
+    当出现以下情形时，我们将启动数据删除或匿名化处理流程：
+    - 账户注销操作
+    - 信息主动删除请求
+    - 超过必要留存周期
+
+    3.5 特殊延期情形
+    以下特殊情况可能导致数据留存周期延长：
+    - 法律合规要求：根据国家相关法规的强制性规定必须保留的信息
+    - 财务审计需求：涉及财务对账、审计监管、争议处理等法定流程需延长存储期限的情况
+
+    4. 我们如何保护个人信息的安全
+
+    4.1 安全保护承诺
+    我们需要重视您的个人信息安全防护，持续完善多层次安全保障体系，从技术与管理维度构建防护机制，全力防范信息遭受不当使用、非法访问、非授权披露修改、损坏及泄露等安全风险。
+
+    4.2 数据保护技术
+    采用行业领先加密算法与匿名化处理技术，在传输存储全流程实施安全防护。部署智能监测系统，实时防御网络攻击，配置多重身份验证机制，构筑纵深防御体系，有效拦截恶意攻击行为。
+
+    4.3 组织保障机制
+    设立专职数据安全部门，制定专项管理制度与标准化操作流程。实行精细化权限管控，通过权限最小化原则确保操作留痕可追溯。建立常态化安全审计机制，定期开展风险评估与渗透测试，持续优化防护能力。
+
+    4.4 信息安全管理
+    尽管已建立全方位防护体系并严格遵循国家信息安全标准，但鉴于互联网环境的不确定性及技术局限性，我们仍无法绝对排除信息安全风险。我们承诺保持对新兴威胁的高度警惕，持续投入资源提升防护水平。
+
+    4.5 应急处置流程
+    发生信息泄露等安全事件时，我们将立即启动分级应急响应机制：
+    - 事件管控：迅速隔离受影响系统，阻断泄密通道
+    - 情况通报：按照法规要求，通过APP推送/短信/邮件等方式，在规定时效内告知事件概况及应对方案
+    - 情况说明：说明事件性质、影响范围及已采取的处置措施
+    - 权益保障：提供风险规避指引及必要补偿措施
+    - 监管报备：依据法规要求向主管部门提交处理报告
+
+    5. 如何行使您的个人信息权利
+
+    5.1 个人信息权利行使指南
+    我们高度重视您对个人信息的自主管理权，构建了多维度的权利响应机制，确保您能有效行使查阅、复制、更正、补充、删除、撤回授权、注销账号、投诉举报及隐私设置等法定权益，切实维护您的隐私与数据安全。
+
+    5.2 授权管理
+    不同设备系统可能设置差异化的授权管理路径，请根据设备指引操作。撤回授权后，我们将终止对应服务的数据采集，但此前基于授权已处理的信息仍会依法留存。建议您通过应用内设置路径进行操作或联系YANMAI@myia.fun获取专项指导。
+
+    5.3 信息管理操作指引
+    您可通过以下方式自主管理个人信息：
+    - 账号信息维护：进入个人主页头像区，自主完成信息查询/更正/补充
+    - 隐私政策查询可视化路径：登录小程序→【我的】→【隐私政策】，建议首次使用前完整阅读隐私政策条款
+
+    5.4 终止运营处置
+    - 多渠道（弹窗/短信/邮件）履行告知义务
+    - 建立专项清算小组，按《数据安全法》规定执行信息处置
+
+    6. 未成年人条款
+
+    6.1 未成年人保护体系
+    我们构建了覆盖全流程的未成年人信息保护体系，严格遵循《未成年人保护法》《儿童个人信息网络保护规定》等法律法规，通过多重防护措施保障未成年人安全使用服务。
+
+    6.2 未成年人使用提示
+    我们重视未成年人权益保护，若您未满18周岁：
+    - 使用服务前须在监护人指导下共同阅读隐私政策
+    - 建议监护人全程参与账号注册及权限设置
+    - 您的监护人有权随时查看服务使用情况（不含历史对话记录）
+
+    6.3 低龄儿童额外保护
+    针对未满14周岁儿童（"儿童"）实施强化保护，儿童历史对话记录查阅需同时满足：
+    - 监护人已获取儿童本人授权
+    - 出于正当理由（教育指导等）
+    - 此要求已通过系统弹窗明确告知
+
+    6.4 法律合规要求
+    我们根据国家相关法律法规的规定保护未成年人的个人信息，只会在法律允许、父母或其他监护人明确同意或保护未成年人所必要的情况下收集、使用或披露未成年人的个人信息；如果我们发现在未事先获得可证实的监护人同意的情况下收集了未成年人的个人信息，则会设法尽快删除相关信息。
+
+    7. 隐私政策更新规则
+
+    7.1 更新原则
+    为持续优化服务体验，MYIA麦芽智能陪伴成长玩具小程序及相关服务可能适时调整隐私政策内容。所有修订均作为本政策的组成部分并具有同等法律效力，未经您明确同意，我们不会削减您基于当前政策享有的任何权益。
+
+    7.2 更新通知
+    每当隐私政策更新后，我们将通过MYIA麦芽智能陪伴成长玩具小程序应用推送更新版本，并在修订条款生效前通过官网公告或APP消息等方式，明确提示具体变更内容，确保您及时获知最新政策文本。
+
+    8. 联系我们
+
+    MYIA麦芽智能陪伴成长玩具小程序由"言麦（北京）科技有限公司"或关联方提供，如果您对个人信息保护问题有投诉、建议、疑问，您可以将问题发送至（YANMAI@myia.fun），我们核查并验证您的用户身份后会及时反馈您的投诉与举报。

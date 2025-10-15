@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>H5文件上传功能测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-button {
+            background: #58B368;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .test-button:hover {
+            background: #4a9959;
+        }
+        .test-result {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 4px;
+            background: #f8f9fa;
+            border-left: 4px solid #58B368;
+        }
+        iframe {
+            width: 100%;
+            height: 600px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>H5文件上传功能测试</h1>
+    
+    <div class="test-section">
+        <h2>🧪 测试说明</h2>
+        <p>本页面用于测试H5文件上传功能的各种场景：</p>
+        <ul>
+            <li><strong>基本上传测试</strong>：选择文件并上传到OSS</li>
+            <li><strong>错误处理测试</strong>：测试各种错误情况的处理</li>
+            <li><strong>环境适配测试</strong>：测试开发/生产环境的自动切换</li>
+        </ul>
+    </div>
+    
+    <div class="test-section">
+        <h2>🔧 快速测试</h2>
+        <button class="test-button" onclick="testDirectUpload()">直接打开上传页面</button>
+        <button class="test-button" onclick="testWithDevUrl()">测试开发环境</button>
+        <button class="test-button" onclick="testWithProdUrl()">测试生产环境</button>
+        <button class="test-button" onclick="clearResults()">清空结果</button>
+        
+        <div id="testResults"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>📱 上传页面预览</h2>
+        <p>下方是实际的H5上传页面：</p>
+        <iframe id="uploadFrame" src="../main/resources/static/upload.html"></iframe>
+    </div>
+    
+    <div class="test-section">
+        <h2>📊 测试结果</h2>
+        <div id="detailResults">
+            <p>测试结果将显示在这里...</p>
+        </div>
+    </div>
+
+    <script>
+        let testCounter = 0;
+        
+        function addTestResult(title, result, isSuccess = true) {
+            testCounter++;
+            const resultDiv = document.getElementById('testResults');
+            const resultElement = document.createElement('div');
+            resultElement.className = 'test-result';
+            resultElement.style.borderLeftColor = isSuccess ? '#58B368' : '#e74c3c';
+            resultElement.innerHTML = `
+                <strong>测试 ${testCounter}: ${title}</strong><br>
+                ${result}<br>
+                <small>时间: ${new Date().toLocaleTimeString()}</small>
+            `;
+            resultDiv.appendChild(resultElement);
+            resultDiv.scrollTop = resultDiv.scrollHeight;
+        }
+        
+        function testDirectUpload() {
+            try {
+                const uploadUrl = '../main/resources/static/upload.html';
+                window.open(uploadUrl, '_blank', 'width=400,height=700');
+                addTestResult('直接上传测试', '已打开上传页面窗口，请在新窗口中测试文件上传功能');
+            } catch (error) {
+                addTestResult('直接上传测试', `错误: ${error.message}`, false);
+            }
+        }
+        
+        function testWithDevUrl() {
+            try {
+                const baseUrl = encodeURIComponent('http://192.168.31.125:8099/pal');
+                const uploadUrl = `../main/resources/static/upload.html?baseUrl=${baseUrl}`;
+                window.open(uploadUrl, '_blank', 'width=400,height=700');
+                addTestResult('开发环境测试', '已打开开发环境上传页面，后端API: http://192.168.31.125:8099/pal');
+            } catch (error) {
+                addTestResult('开发环境测试', `错误: ${error.message}`, false);
+            }
+        }
+        
+        function testWithProdUrl() {
+            try {
+                const baseUrl = encodeURIComponent('https://www.myia.fun/pal');
+                const uploadUrl = `../main/resources/static/upload.html?baseUrl=${baseUrl}`;
+                window.open(uploadUrl, '_blank', 'width=400,height=700');
+                addTestResult('生产环境测试', '已打开生产环境上传页面，后端API: https://www.myia.fun/pal');
+            } catch (error) {
+                addTestResult('生产环境测试', `错误: ${error.message}`, false);
+            }
+        }
+        
+        function clearResults() {
+            document.getElementById('testResults').innerHTML = '';
+            document.getElementById('detailResults').innerHTML = '<p>测试结果将显示在这里...</p>';
+            testCounter = 0;
+            addTestResult('系统', '测试结果已清空');
+        }
+        
+        // 监听来自iframe的消息
+        window.addEventListener('message', function(event) {
+            console.log('收到iframe消息:', event.data);
+            if (event.data && event.data.type === 'uploadResult') {
+                const result = event.data.success ? '上传成功' : `上传失败: ${event.data.error}`;
+                addTestResult('上传结果', result, event.data.success);
+                
+                // 显示详细结果  
+                if (event.data.success && event.data.data) {
+                    const detailResults = document.getElementById('detailResults');
+                    detailResults.innerHTML = `
+                        <h3>✅ 上传成功详情</h3>
+                        <p><strong>文件名:</strong> ${event.data.data.fileName}</p>
+                        <p><strong>文件大小:</strong> ${event.data.data.fileSize}</p>
+                        <p><strong>文件类型:</strong> ${event.data.data.fileType}</p>
+                        <p><strong>OSS URL:</strong> <a href="${event.data.data.ossUrl}" target="_blank">${event.data.data.ossUrl}</a></p>
+                        <p><strong>上传时间:</strong> ${new Date().toLocaleString()}</p>
+                    `;
+                }
+            }
+        });
+        
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            addTestResult('系统', 'H5文件上传功能测试页面已加载');
+            
+            // 检查iframe是否能正常加载
+            const iframe = document.getElementById('uploadFrame');
+            iframe.onload = function() {
+                addTestResult('iframe加载', '上传页面iframe加载成功');
+            };
+            iframe.onerror = function() {
+                addTestResult('iframe加载', 'iframe加载失败，请检查路径', false);
+            };
+        });
+    </script>
+</body>
+</html> 

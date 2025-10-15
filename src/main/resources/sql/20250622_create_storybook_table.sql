@@ -1,0 +1,25 @@
+-- 创建绘本表
+CREATE TABLE IF NOT EXISTS `storybook` (
+    `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `name` varchar(255) NOT NULL COMMENT '绘本名称',
+    `original_filename` varchar(255) DEFAULT NULL COMMENT '原始文件名',
+    `oss_url` varchar(500) NOT NULL COMMENT 'OSS存储URL',
+    `file_size` bigint DEFAULT NULL COMMENT '文件大小（字节）',
+    `file_type` varchar(50) DEFAULT NULL COMMENT '文件类型',
+    `upload_date` datetime NOT NULL COMMENT '上传日期',
+    `wx_nickname` varchar(100) DEFAULT NULL COMMENT '上传用户的微信昵称',
+    `wx_id` varchar(100) NOT NULL COMMENT '上传用户的微信ID',
+    `child_id` bigint DEFAULT NULL COMMENT '关联的孩子ID',
+    `status` int NOT NULL DEFAULT '0' COMMENT '绘本状态（0: 正常, 1: 已删除）',
+    `title_recognized` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否已通过大模型识别标题',
+    `recognized_title` varchar(255) DEFAULT NULL COMMENT '大模型识别的标题',
+    `description` varchar(1000) DEFAULT NULL COMMENT '绘本描述',
+    `tags` varchar(500) DEFAULT NULL COMMENT '标签（JSON格式存储）',
+    `create_time` datetime(6) DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间',
+    `update_time` datetime(6) DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_wx_id_status` (`wx_id`, `status`),
+    KEY `idx_child_id_status` (`child_id`, `status`),
+    KEY `idx_upload_date` (`upload_date`),
+    KEY `idx_title_recognized` (`title_recognized`, `status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='绘本表'; 

@@ -1,0 +1,19 @@
+-- `pal-server`.operation_log definition
+
+CREATE TABLE `operation_log` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+   `child_id` bigint DEFAULT NULL,
+  `operate_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `before_value` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `after_value` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `create_time` datetime(6) DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_type` (`operate_type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+ALTER TABLE `pal-server`.child_info MODIFY COLUMN english_level TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
+ALTER TABLE `pal-server`.child_info ADD archive varchar(100) NULL;
+ALTER TABLE `pal-server`.child_info MODIFY COLUMN archive TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
+ALTER TABLE `pal-server`.operation_log MODIFY COLUMN before_value TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL;
+ALTER TABLE `pal-server`.operation_log MODIFY COLUMN after_value TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL;
